@@ -54,7 +54,7 @@ private fun HyperOSApp() {
     var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
     val device = remember { DeviceProfile() }
     var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<InstalledApp?>(null) }
+    var selected by remember { mutableStateOf<AppEntry?>(null) }
     var language by remember { mutableStateOf("en-US") }
     var showConfirm by remember { mutableStateOf(false) }
     var pendingCommand by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -164,7 +164,7 @@ private fun HyperOSApp() {
             title = { Text(app.label, color = TextMain) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(app.pkg, color = Muted, fontSize = 12.sp)
+                    Text(app.packageName, color = Muted, fontSize = 12.sp)
                     OutlinedTextField(language, { language = it }, label = { Text("Locale tag (e.g. en-US)") }, singleLine = true)
                     Text("Language changes require Shizuku authorization. Some apps lack English resources.", color = Muted, fontSize = 11.sp)
                     OutlinedButton(onClick = { run("cmd locale get-app-locales '${app.pkg}'") }) { Text("Inspect current app language") }
