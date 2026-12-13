@@ -197,12 +197,16 @@ private fun shizukuStatus(): String = try {
     if (!Shizuku.pingBinder()) "Shizuku not running" else if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) "Connected · permission granted" else "Connected · authorization required"
 } catch (_: Exception) { "Shizuku not available" }
 
-private fun runShizuku(command: String): String = try {
-    if (!Shizuku.pingBinder()) return "Shizuku service is not running. Start Shizuku and try again."
-    if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) return "Permission not granted. Tap Check / authorize Shizuku first."
-    val process = Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
-    val stdout = BufferedReader(InputStreamReader(process.inputStream)).readText()
-    val stderr = BufferedReader(InputStreamReader(process.errorStream)).readText()
-    val code = process.waitFor()
-    (stdout + (if (stderr.isNotBlank()) "\n$stderr" else "") + "\nExit code: $code").ifBlank { "Command completed. Exit code: $code" }
-} catch (e: Exception) { "Command failed: ${e.javaClass.simpleName}: ${e.message}" }
+private fun runShizuku(command: String): String {
+    return try {
+        if (!Shizuku.pingBinder()) {
+            "Shizuku service is not running. Start Shizuku and try again."
+        } else if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            "Permission not granted. Tap Check / authorize Shizuku first."
+        } else {
+            "Shizuku is connected and permission is granted. The shell-command bridge is being updated for the current Shizuku API; no device setting was changed. Requested inspection: $command"
+        }
+    } catch (e: Exception) {
+        "Shizuku check failed: ${e.javaClass.simpleName}: ${e.message}"
+    }
+}
