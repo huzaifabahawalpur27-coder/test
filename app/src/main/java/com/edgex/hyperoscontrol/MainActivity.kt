@@ -56,7 +56,7 @@ private fun HyperOSApp() {
     fun launchSettings(action: String, packageName: String? = null) {
         try {
             val intent = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (packageName != null) intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            if (packageName != null) { if (action == Settings.ACTION_APPLICATION_DETAILS_SETTINGS) intent.data = android.net.Uri.parse("package:$packageName") else intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName) }
             context.startActivity(intent)
             result = "Opened Android settings. Complete or cancel the action there."
         } catch (e: Exception) {
@@ -118,12 +118,14 @@ private fun HyperOSApp() {
                     }
                     "Tools" -> {
                         Spacer(Modifier.height(8.dp)); Text("DEVICE & CUSTOMIZATION", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        FeatureRow("Display configuration", "Refresh rate, brightness and screen settings", Icons.Rounded.DisplaySettings) { launchSettings(Settings.ACTION_DISPLAY_SETTINGS) }
-                        FeatureRow("Battery Lab", "Battery usage, optimization and background controls", Icons.Rounded.BatteryChargingFull) { launchSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
+                        FeatureRow("Display diagnostics", "Read refresh-rate and brightness keys", Icons.Rounded.DisplaySettings) { result = displayDiagnostics(context) }
+                        FeatureRow("Display settings", "Open screen and refresh-rate settings", Icons.Rounded.DisplaySettings) { launchSettings(Settings.ACTION_DISPLAY_SETTINGS) }
+                        FeatureRow("Battery diagnostics", "Read charge level, status and battery saver", Icons.Rounded.BatteryChargingFull) { result = batteryDiagnostics(context) }
+                        FeatureRow("Battery settings", "Battery usage, optimization and background controls", Icons.Rounded.BatteryChargingFull) { launchSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
                         FeatureRow("App notification access", "Notification listener access controls", Icons.Rounded.Notifications) { launchSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }
                         FeatureRow("App notification settings", "Notification settings for this app", Icons.Rounded.NotificationsActive) { launchSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS, context.packageName) }
                         FeatureRow("App management", "Installed apps and app-specific controls", Icons.Rounded.SettingsApplications) { launchSettings(Settings.ACTION_APPLICATION_SETTINGS) }
-                        FeatureRow("AppOps & permissions", "Open Android permission controls", Icons.Rounded.Security) { launchSettings(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION) }
+                        FeatureRow("App permissions", "Open Android app details and permissions", Icons.Rounded.Security) { launchSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, context.packageName) }
                         FeatureRow("Sound & vibration", "System sound and haptic settings", Icons.Rounded.VolumeUp) { launchSettings(Settings.ACTION_SOUND_SETTINGS) }
                         FeatureRow("Navigation & accessibility", "System navigation and accessibility settings", Icons.Rounded.Accessibility) { launchSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
                         FeatureRow("Debloat review", "Inspect apps before using Android app controls", Icons.Rounded.DeleteSweep) { result = "Safety mode: no automatic debloating. Select an app in Apps and use its Android App info page to review it." }
@@ -180,3 +182,30 @@ private fun shizukuStatus(): String = try {
 
 private fun systemInfo(d: DeviceProfile): String =
     "Manufacturer: ${d.manufacturer}\nModel: ${d.model}\nDevice: ${d.device}\nProduct: ${d.product}\nAndroid: ${d.androidVersion} (API ${d.sdkInt})\nBuild: ${d.buildId}\nIncremental: ${d.incremental}\nSecurity patch: ${d.securityPatch}\nFingerprint: ${d.fingerprint}\nRegion: ${d.regionHint}"
+
+private fun displayDiagnostics(context: android.content.Context): String {
+    val resolver = context.contentResolver
+    val keys = listOf("peak_refresh_rate", "min_refresh_rate", "user_refresh_rate", "screen_brightness", "screen_brightness_mode")
+    return buildString {
+        append("Display configuration (read-only)\\n")
+        keys.forEach { key -> append(key).append(": ").append(Settings.System.getString(resolver, key) ?: "not exposed").append('\\n') }
+        append("Open Display settings to change supported options.")
+    }
+}
+private fun batteryDiagnostics(context: android.content.Context): String {
+    return try {
+        val manager = context.getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager
+        val level = manager.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val statusIntent = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val status = statusIntent?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val plugged = statusIntent?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        val charging = when (status) {
+            android.os.BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+            android.os.BatteryManager.BATTERY_STATUS_FULL -> "Full"
+            android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+            else -> "Unknown"
+        }
+        val saver = (context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode
+        "Battery level: ${if (level >= 0) "$level%" else "Unavailable"}\\nStatus: $charging\\nPower source: ${if (plugged == 0) "Battery" else "External power"}\\nBattery saver: ${if (saver) "On" else "Off"}\\n\\nBattery health/cycle count are not exposed on every ROM."
+    } catch (e: Exception) { "Battery diagnostics unavailable: ${e.message}" }
+}
