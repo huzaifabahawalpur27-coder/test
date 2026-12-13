@@ -167,13 +167,13 @@ private fun HyperOSApp() {
                     Text(app.packageName, color = Muted, fontSize = 12.sp)
                     OutlinedTextField(language, { language = it }, label = { Text("Locale tag (e.g. en-US)") }, singleLine = true)
                     Text("Language changes require Shizuku authorization. Some apps lack English resources.", color = Muted, fontSize = 11.sp)
-                    OutlinedButton(onClick = { run("cmd locale get-app-locales '${app.pkg}'") }) { Text("Inspect current app language") }
-                    OutlinedButton(onClick = { run("cmd appops get '${app.pkg}'") }) { Text("Inspect AppOps") }
-                    OutlinedButton(onClick = { run("dumpsys package '${app.pkg}' | grep -E 'versionName|versionCode|firstInstallTime|lastUpdateTime'") }) { Text("Package version details") }
-                    OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Settings.EXTRA_APP_PACKAGE, app.pkg)) }) { Text("Open notification settings") }
+                    OutlinedButton(onClick = { run("cmd locale get-app-locales '${app.packageName}'") }) { Text("Inspect current app language") }
+                    OutlinedButton(onClick = { run("cmd appops get '${app.packageName}'") }) { Text("Inspect AppOps") }
+                    OutlinedButton(onClick = { run("dumpsys package '${app.packageName}' | grep -E 'versionName|versionCode|firstInstallTime|lastUpdateTime'") }) { Text("Package version details") }
+                    OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)) }) { Text("Open notification settings") }
                 }
             },
-            confirmButton = { TextButton(onClick = { pendingCommand = Pair("Set ${app.label} language to $language?", "cmd locale set-app-locales '${app.pkg}' --user 0 --locales '$language'"); showConfirm = true }) { Text("Set language", color = Blue) } },
+            confirmButton = { TextButton(onClick = { pendingCommand = Pair("Set ${app.label} language to $language?", "cmd locale set-app-locales '${app.packageName}' --user 0 --locales '$language'"); showConfirm = true }) { Text("Set language", color = Blue) } },
             dismissButton = { TextButton(onClick = { selected = null }) { Text("Close") } }
         )
     }
