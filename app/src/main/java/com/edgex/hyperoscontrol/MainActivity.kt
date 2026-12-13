@@ -149,7 +149,7 @@ private fun HyperOSApp() {
                         Spacer(Modifier.height(12.dp)); Text("SAFE INSPECTION TOOLS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         ToolButton("Display configuration", "Read refresh-rate keys") { run("echo 'peak_refresh_rate='$(settings get system peak_refresh_rate); echo 'min_refresh_rate='$(settings get system min_refresh_rate); echo 'user_refresh_rate='$(settings get system user_refresh_rate)") }
                         ToolButton("Battery standby overview", "Read system standby buckets") { run("cmd usagestats get-app-standby-bucket") }
-                        ToolButton("Open notification settings", "Android app notification controls") { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                        ToolButton("Notification access settings", "Manage notification listener access") { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         ToolButton("Open app management", "HyperOS app settings") { context.startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         ToolButton("Check Shizuku identity", "Read shell UID through Shizuku") { run("id") }
                         Spacer(Modifier.height(12.dp)); OutputCard(output, busy)
