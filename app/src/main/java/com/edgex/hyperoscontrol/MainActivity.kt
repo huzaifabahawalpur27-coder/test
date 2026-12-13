@@ -187,8 +187,8 @@ private fun displayDiagnostics(context: android.content.Context): String {
     val resolver = context.contentResolver
     val keys = listOf("peak_refresh_rate", "min_refresh_rate", "user_refresh_rate", "screen_brightness", "screen_brightness_mode")
     return buildString {
-        append("Display configuration (read-only)\\n")
-        keys.forEach { key -> append(key).append(": ").append(Settings.System.getString(resolver, key) ?: "not exposed").append('\\n') }
+        append("Display configuration (read-only)\n")
+        keys.forEach { key -> append(key).append(": ").append(Settings.System.getString(resolver, key) ?: "not exposed").append('\n') }
         append("Open Display settings to change supported options.")
     }
 }
@@ -206,6 +206,6 @@ private fun batteryDiagnostics(context: android.content.Context): String {
             else -> "Unknown"
         }
         val saver = (context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode
-        "Battery level: ${if (level >= 0) "$level%" else "Unavailable"}\\nStatus: $charging\\nPower source: ${if (plugged == 0) "Battery" else "External power"}\\nBattery saver: ${if (saver) "On" else "Off"}\\n\\nBattery health/cycle count are not exposed on every ROM."
+        "Battery level: ${if (level >= 0) "$level%" else "Unavailable"}\nStatus: $charging\nPower source: ${if (plugged == 0) "Battery" else "External power"}\nBattery saver: ${if (saver) "On" else "Off"}\n\nBattery health/cycle count are not exposed on every ROM."
     } catch (e: Exception) { "Battery diagnostics unavailable: ${e.message}" }
 }
