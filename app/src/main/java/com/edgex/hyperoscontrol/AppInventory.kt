@@ -16,9 +16,9 @@ class AppInventory(private val context: Context) {
     @Suppress("DEPRECATION")
     fun load(includeSystem: Boolean = false): List<AppEntry> {
         val pm = context.packageManager
-        return pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+        return pm.getInstalledPackages(0)
             .asSequence()
-            .filter { includeSystem || (it.applicationInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) == 0) }
+            .filter { includeSystem || ((it.applicationInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0) }
             .map { info ->
                 val appInfo = info.applicationInfo
                 AppEntry(
@@ -26,7 +26,7 @@ class AppInventory(private val context: Context) {
                     label = appInfo?.loadLabel(pm)?.toString() ?: info.packageName,
                     versionName = info.versionName.orEmpty(),
                     versionCode = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong(),
-                    isSystem = appInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) != 0
+                    isSystem = (appInfo?.flags?.and(ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
                 )
             }
             .sortedBy { it.label.lowercase() }
