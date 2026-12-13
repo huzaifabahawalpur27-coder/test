@@ -51,7 +51,8 @@ private fun HyperOSApp() {
     var shizukuState by remember { mutableStateOf(shizukuStatus()) }
     var output by remember { mutableStateOf("Choose a tool to inspect your device.") }
     var busy by remember { mutableStateOf(false) }
-    var apps by remember { mutableStateOf(emptyList<InstalledApp>()) }
+    var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
+    val device = remember { DeviceProfile() }
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<InstalledApp?>(null) }
     var language by remember { mutableStateOf("en-US") }
@@ -105,6 +106,18 @@ private fun HyperOSApp() {
                                 Spacer(Modifier.height(14.dp)); Button(onClick = { requestPermission() }, colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("Check / authorize Shizuku", color = Bg) }
                             }
                         }
+                        Spacer(Modifier.height(14.dp))
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("DEVICE PROFILE", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                Spacer(Modifier.height(8.dp))
+                                Text("${device.manufacturer} ${device.model}", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("Android ${device.androidVersion} · API ${device.sdkInt}", color = Muted, fontSize = 12.sp)
+                                Text("Build: ${device.buildId}", color = Muted, fontSize = 11.sp)
+                                Text("Security patch: ${device.securityPatch}", color = Muted, fontSize = 11.sp)
+                                Text("Region hint: ${device.regionHint}", color = Muted, fontSize = 11.sp)
+                            }
+                        }
                         Spacer(Modifier.height(18.dp)); Text("DEVICE TOOLKIT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         val cards = listOf(
                             Triple("App languages", "Inspect or set per-app locale", Icons.Rounded.Translate),
@@ -120,14 +133,14 @@ private fun HyperOSApp() {
                     "Apps" -> {
                         Spacer(Modifier.height(12.dp)); OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search apps or package names") }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Blue, unfocusedBorderColor = Panel2, focusedTextColor = TextMain, unfocusedTextColor = TextMain))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { run("pm list packages -3") { raw -> apps = parseApps(raw, context.packageManager); output = "Loaded ${apps.size} third-party packages." } }, colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("Load user apps", color = Bg) }
-                            OutlinedButton(onClick = { run("pm list packages") { raw -> apps = parseApps(raw, context.packageManager); output = "Loaded ${apps.size} packages, including system apps." } }) { Text("All packages") }
+                            Button(onClick = { apps = AppInventory(context).load(false); output = "Loaded ${apps.size} user apps using Android PackageManager." }, colors = ButtonDefaults.buttonColors(containerColor = Blue)) { Text("Load user apps", color = Bg) }
+                            OutlinedButton(onClick = { apps = AppInventory(context).load(true); output = "Loaded ${apps.size} visible packages." }) { Text("All packages") }
                         }
                         Text(output, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            items(apps.filter { it.label.contains(query, true) || it.pkg.contains(query, true) }) { app ->
+                            items(apps.filter { it.label.contains(query, true) || it.packageName.contains(query, true) }) { app ->
                                 Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth().clickable { selected = app }, shape = RoundedCornerShape(14.dp)) {
-                                    Column(Modifier.padding(13.dp)) { Text(app.label, color = TextMain, fontWeight = FontWeight.SemiBold); Text(app.pkg, color = Muted, fontSize = 11.sp) }
+                                    Column(Modifier.padding(13.dp)) { Text(app.label, color = TextMain, fontWeight = FontWeight.SemiBold); Text(app.packageName, color = Muted, fontSize = 11.sp); Text("Version ${app.versionName} · ${if (app.isSystem) "System" else "User"} app", color = Muted, fontSize = 10.sp) }
                                 }
                             }
                         }
