@@ -178,8 +178,19 @@ private fun HyperOSApp() {
                 Text("Version: ${app.versionName}\nVersion code: ${app.versionCode}\nType: ${if (app.isSystem) "System" else "User"}", color = TextMain)
                 Text("Advanced controls (locale, AppOps, freeze and uninstall) require the verified Shizuku service or Android's own app controls.", color = Muted, fontSize = 11.sp)
             } },
-            confirmButton = { TextButton(onClick = { selected = null; launchSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app.packageName) }) { Text("Open app info", color = Blue) } },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = {
+                val packageName = app.packageName
+                selected = null
+                try {
+                    val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+                    if (launchIntent != null) context.startActivity(launchIntent)
+                    else result = "No launcher activity is available for $packageName."
+                } catch (e: Exception) { result = "Could not launch app: ${e.message}" }
+            }) { Text("Launch app", color = Blue) },
+            dismissButton = { Row {
+                TextButton(onClick = { selected = null; launchSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app.packageName) }) { Text("App info", color = Blue) }
+                TextButton(onClick = { selected = null }) { Text("Close", color = Muted) }
+            } }
         )
     }
 }
