@@ -48,6 +48,7 @@ private fun HyperOSApp() {
     var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
     var query by remember { mutableStateOf("") }
     var includeSystem by remember { mutableStateOf(false) }
+    var auditQuery by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<AppEntry?>(null) }
     var result by remember { mutableStateOf("Choose a feature to get started.") }
     val device = remember { DeviceProfile() }
@@ -89,7 +90,7 @@ private fun HyperOSApp() {
                         Spacer(Modifier.height(10.dp))
                         InfoCard("SHIZUKU MANAGER", shizuku + "\nPrivileged tools remain locked until the UserService bridge is verified.")
                         FeatureRow("App Manager", "Installed apps, versions and app settings", Icons.Rounded.Apps) { tab = "Apps" }
-                        FeatureRow("Debloat Center", "Review packages and open system app controls", Icons.Rounded.DeleteSweep) { tab = "Tools"; result = "Debloat is in safe review mode. No package is disabled or removed." }
+                        FeatureRow("Debloat Center", "Audit system packages with protected-app warnings", Icons.Rounded.DeleteSweep) { tab = "Audit"; apps = AppInventory(context).load(true) }
                         FeatureRow("Customization", "Display, sound, navigation and status settings", Icons.Rounded.Palette) { tab = "Tools" }
                         FeatureRow("Battery Lab", "Battery health signals and standby settings", Icons.Rounded.BatteryChargingFull) { tab = "Tools" }
                         FeatureRow("System Information", "Hardware, ROM, build and security details", Icons.Rounded.Memory) { result = systemInfo(device) }
@@ -128,9 +129,33 @@ private fun HyperOSApp() {
                         FeatureRow("App permissions", "Open Android app details and permissions", Icons.Rounded.Security) { launchSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, context.packageName) }
                         FeatureRow("Sound & vibration", "System sound and haptic settings", Icons.Rounded.VolumeUp) { launchSettings(Settings.ACTION_SOUND_SETTINGS) }
                         FeatureRow("Navigation & accessibility", "System navigation and accessibility settings", Icons.Rounded.Accessibility) { launchSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
-                        FeatureRow("Debloat review", "Inspect apps before using Android app controls", Icons.Rounded.DeleteSweep) { result = "Safety mode: no automatic debloating. Select an app in Apps and use its Android App info page to review it." }
+                        FeatureRow("Debloat Center", "Review system packages and protected components", Icons.Rounded.DeleteSweep) { tab = "Audit"; apps = AppInventory(context).load(true) }
                         FeatureRow("Shizuku diagnostics", "Connection and authorization status", Icons.Rounded.Hub) { result = shizukuStatus() + "\nShell execution and privileged operations are not enabled in this build." }
                         Spacer(Modifier.height(12.dp)); OutputCard(result)
+                    }
+                    "Audit" -> {
+                        Spacer(Modifier.height(8.dp))
+                        InfoCard("SAFE PACKAGE AUDIT", "Review-only inventory. Core Android, System UI, telephony, security and Xiaomi framework packages must not be removed casually. Nothing is disabled or uninstalled here.")
+                        OutlinedTextField(auditQuery, { auditQuery = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Filter package name or app") }, singleLine = true)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                            Button(onClick = { apps = AppInventory(context).load(true); result = "Loaded ${apps.size} visible packages." }) { Text("Refresh audit") }
+                            OutlinedButton(onClick = { apps = apps.filter { it.isSystem } }) { Text("System only") }
+                        }
+                        Text("${apps.count { it.isSystem }} system · ${apps.count { !it.isSystem }} user packages", color = Muted, fontSize = 11.sp)
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            items(apps.filter { it.isSystem && (it.label.contains(auditQuery, true) || it.packageName.contains(auditQuery, true)) }) { app ->
+                                val protected = isProtectedPackage(app.packageName)
+                                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth().clickable { selected = app }, shape = RoundedCornerShape(13.dp)) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(app.label, color = TextMain, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                            Text(if (protected) "PROTECTED" else "REVIEW", color = if (protected) Color(0xFFFFB86B) else Blue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text(app.packageName, color = Muted, fontSize = 10.sp)
+                                    }
+                                }
+                            }
+                        }
                     }
                     else -> {
                         Spacer(Modifier.height(10.dp))
@@ -208,4 +233,14 @@ private fun batteryDiagnostics(context: android.content.Context): String {
         val saver = (context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager).isPowerSaveMode
         "Battery level: ${if (level >= 0) "$level%" else "Unavailable"}\nStatus: $charging\nPower source: ${if (plugged == 0) "Battery" else "External power"}\nBattery saver: ${if (saver) "On" else "Off"}\n\nBattery health/cycle count are not exposed on every ROM."
     } catch (e: Exception) { "Battery diagnostics unavailable: ${e.message}" }
+}
+
+private fun isProtectedPackage(packageName: String): Boolean {
+    val protectedPrefixes = listOf(
+        "android", "com.android.systemui", "com.android.phone", "com.android.providers",
+        "com.android.server", "com.google.android.permissioncontroller",
+        "com.miui.securitycenter", "com.miui.system", "com.xiaomi",
+        "com.qualcomm", "com.mediatek"
+    )
+    return protectedPrefixes.any { packageName == it || packageName.startsWith("$it.") }
 }
